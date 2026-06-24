@@ -30,16 +30,14 @@
 /// - chord (content): Chord to be shown
 /// -> content
 #let styled_chord(chord, style, mark) = {
+  show "#": text(size: 1em, "♯")
+  show "b": text(size: 1em, "♭")
   if mark [
     #style[
-      #show "#": text(size: 1em, "♯")
-      #show "b": text(size: 1em, "♭")
       #chord
     ]<chord>
   ] else [
     #style[
-      #show "#": text(size: 1em, "♯")
-      #show "b": text(size: 1em, "♭")
       #chord
     ]<chord-alt>
   ]
@@ -243,6 +241,7 @@
   }
 
   let transposed_chord = transpose_automatic(chord)
+  let ahoj-bole = "ahoj"
 
   if inline {
     transposed_chord
