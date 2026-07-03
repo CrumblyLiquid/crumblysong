@@ -23,12 +23,12 @@ The location depends on your operating system:
 
 Inside the `local` directory,
 create a folder for the package and its version:
-`crumblysong/0.1.0/`.
+`crumblysong/0.2.0/`.
 Finally either copy the files
 or clone this repository
-into the `0.1.0` directory.
+into the `0.2.0` directory.
 
 After that you can import the package with
 ```typ
-#import "@local/crumblysong:0.1.0": *
+#import "@local/crumblysong:0.2.0": *
 ```

@@ -6,16 +6,21 @@
 /// - doc (content): What to repeat
 /// -> content
 #let rep(
-  repeat: 2,
-  doc,
+  ..args,
 ) = {
+  let (repeat, content) = if args.len() == 1 {
+    (2, args.pos().first())
+  } else {
+    (args.pos().first(), args.pos().at(1))
+  }
+
   let repeat_sign = text.with(fill: gray.darken(80%), size: 1.2em)
   repeat_sign[𝄆]
   [ ]
-  doc
+  content
   [ ]
   repeat_sign[𝄇]
   if repeat != 2 {
-    [#repeat\x]
+    [ #repeat\x]
   }
 }

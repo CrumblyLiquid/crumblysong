@@ -3,6 +3,26 @@
 /// Current transposition state (how much to transpose by)
 #let transpose_state = state("transpose_amount", 0)
 
+/// Transpose chords in a given part of the document
+///
+/// Internally this only sets the transposition state
+/// before evaluating the given part
+/// and resetting the value afterwards.
+///
+/// - amount (int): Number of semitones to transpose by
+/// - doc (content): Content to which transposition should be applied
+/// -> content
+#let transpose(amount, doc) = context {
+  if type(amount) != int {
+    panic("Transposition amount was not an integer value")
+  }
+
+  let old_amount = transpose_state.get()
+  transpose_state.update(amount)
+  doc
+  transpose_state.update(old_amount)
+}
+
 #let notes_sharp = (
   "C",
   "C#",
@@ -54,11 +74,12 @@
 /// - part (str): Part of the chord
 /// -> str
 #let transpose_part(amount: int, part) = {
-  // Separate the root note (C, F#, Bb)
-  // from the suffix (mi, 7, maj7)
+  // Separate the root note from the suffix
   let match = part.match(regex("^([A-H][#b]?)(.*)"))
   if match != none {
+    /// Root note (C, F#, Bb)
     let note = match.captures.at(0)
+    /// Chord suffix (mi, maj7, dim)
     let suffix = match.captures.at(1)
 
     // Find note index
@@ -69,8 +90,7 @@
 
     // Transpose
     if index != none {
-      // +120 ensures safe positive modulo even if `amount` is a large negative number
-      let transposed_index = calc.rem(index + amount + 120, 12)
+      let transposed_index = calc.rem-euclid(index + amount, 12)
       return notes_sharp.at(transposed_index) + suffix
     }
   }
@@ -87,17 +107,17 @@
 #let transpose_chord(chord, amount: int) = {
   if amount == 0 { return chord }
 
+  // We have to convert the content into
+  // a string so that we can operate on it
   let chord_str = content_to_str(chord)
-  // Conversion failed
   if chord_str == "" { return chord }
 
-  let transpose_part_amount = transpose_part.with(amount: amount)
   // Process each part of the chord separately
-
+  // (parts are separated by `/`)
   return chord_str
     .split(" ")
     .map(chord_part => {
-      chord_part.split("/").map(transpose_part_amount).join("/")
+      chord_part.split("/").map(transpose_part.with(amount: amount)).join("/")
     })
     .join(" ")
 }
