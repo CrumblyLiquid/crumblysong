@@ -70,16 +70,6 @@
   ]
 
   {
-    show colbreak: it => {
-      it
-      [ahoj]
-    }
-
-    show pagebreak: it => {
-      it
-      [ahoj]
-    }
-
     // Transposition information
     let transpose_amount_text = if transpose == 0 {
       none

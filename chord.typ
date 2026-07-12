@@ -29,18 +29,24 @@
 ///
 /// - chord (content): Chord to be shown
 /// -> content
-#let styled_chord(chord, style, mark) = {
+#let styled_chord(chord, style, mark, inline) = {
   show "#": text(size: 1em, "♯")
   show "b": text(size: 1em, "♭")
-  if mark [
+  if inline [
     #style[
       #chord
-    ]<chord>
-  ] else [
-    #style[
-      #chord
-    ]<chord-alt>
-  ]
+    ]<chord-inline>
+  ] else {
+    if mark [
+      #style[
+        #chord
+      ]<chord>
+    ] else [
+      #style[
+        #chord
+      ]<chord-alt>
+    ]
+  }
 }
 
 // TODO: `chord_height` is perhaps a bad name
@@ -57,19 +63,23 @@
 /// - chord (content): Chord content
 /// - text (content): Lyrics content
 /// - spacing (length): Additional spacing between `chord` and `text`
+/// - alternative (bool):
+/// - inline (bool):
+/// - style (function): Chord styling function
 /// -> content
 #let stacked_chord(
   chord,
   text,
   spacing,
   alternative,
+  inline,
   style,
 ) = context {
   box(
     stroke: if debug_boxes.get() { gray.transparentize(40%) } else { none },
     {
       if alternative {
-        let chord = styled_chord(chord, style, false)
+        let chord = styled_chord(chord, style, false, inline)
         let text_width = measure(text).width
         let chord_width = measure(chord).width
 
@@ -94,7 +104,7 @@
             stroke: if debug_boxes.get() { green.transparentize(40%) } else {
               none
             },
-            styled_chord(chord, style, true),
+            styled_chord(chord, style, true, inline),
           ),
           text,
         )
@@ -109,12 +119,14 @@
 /// - chord_text (content): Chord content
 /// - spacing (length): Additional spacing between `chord` and the text below it
 /// - alternative (bool): Float above other content without affecting layout (and line height)
+/// - inline (bool):
 /// - style (function): Chord styling function
 /// -> content
 #let simple_chord(
   chord_text,
   spacing,
   alternative,
+  inline,
   style,
 ) = context {
   if alternative {
@@ -130,6 +142,7 @@
             chord_text,
             style,
             false,
+            inline,
           ),
         ),
       )),
@@ -143,7 +156,7 @@
           stroke: if debug_boxes.get() { blue.transparentize(40%) } else {
             none
           },
-          styled_chord(chord_text, style, true),
+          styled_chord(chord_text, style, true, inline),
         ),
       ),
       height: chord_height(chord_text, [~], spacing, style),
@@ -241,7 +254,6 @@
   }
 
   let transposed_chord = transpose_automatic(chord)
-  let ahoj-bole = "ahoj"
 
   if inline {
     transposed_chord
@@ -256,9 +268,9 @@
     }
 
     if text == none {
-      simple_chord(transposed_chord, spacing, alternative, style)
+      simple_chord(transposed_chord, spacing, alternative, inline, style)
     } else {
-      stacked_chord(transposed_chord, text, spacing, alternative, style)
+      stacked_chord(transposed_chord, text, spacing, alternative, inline, style)
     }
   }
 }
