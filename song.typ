@@ -1,4 +1,5 @@
 #import "./paging.typ": autobreak
+#import "./section.typ": reset_counters
 
 #let style-state = state("style-state", (
   song: dictionary,
@@ -7,9 +8,17 @@
   block(width: 100%, height: 100%, stroke: black)[#song.title - #first-header]
 })
 
-#let song-metadata = state("song-meta", none)
-#let generate-first-header = state("first-header", true)
-
+/// Create a song
+///
+/// - title (str):
+/// - author (str):
+/// - url (str):
+/// - capo (int):
+/// - transpose (int):
+/// - note (content):
+/// - spread (bool):
+/// - doc (content):
+/// ->
 #let song(
   title: none,
   author: none,
@@ -26,24 +35,23 @@
     url: url,
   )
 
+  reset_counters()
+
   autobreak(align: spread, {
     // === Metadata ===
     [ #metadata(meta) <song-meta> ]
-    song-metadata.update(meta)
-    generate-first-header.update(true)
 
     // === Header ===
     let header = context {
-      let current_song = song-metadata.get()
-      if current_song == none { return [ Nic ] }
+      let songs = query(selector(<song-meta>).before(here()))
+      if songs.len() == 0 { return [ Nic ] }
 
-      let first-header = generate-first-header.get()
+      let current_song = songs.last()
 
+      let first-header = current_song.location().page() == here().page()
       let style-function = style-state.get()
 
-      style-function(song: current_song, first-header: first-header)
-
-      generate-first-header.update(false)
+      style-function(song: current_song.value, first-header: first-header)
     }
 
     set page(
@@ -52,6 +60,8 @@
 
     // === Content ===
     doc
+
+    [#metadata(none)<song-end>]
   })
 }
 

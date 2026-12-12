@@ -8,10 +8,16 @@
 #let rep(
   ..args,
 ) = {
-  let (repeat, content) = if args.len() == 1 {
-    (2, args.pos().first())
+  let pos = args.pos()
+
+  let (repeat, content) = if pos.len() == 1 {
+    (2, pos.first())
+  } else if pos.len() == 2 {
+    (pos.first(), pos.at(1))
   } else {
-    (args.pos().first(), args.pos().at(1))
+    panic(
+      "Expected one or two positional arguments (rep[content] or rep(count)[content])",
+    )
   }
 
   let repeat_sign = text.with(fill: gray.darken(80%), size: 1.2em)

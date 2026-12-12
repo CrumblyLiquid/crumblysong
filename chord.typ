@@ -7,11 +7,18 @@
 /// chords and some lyrics
 /// for debugging
 /// -> state
-#let debug_boxes = state("debug_boxes", true)
+#let debug_boxes = state("debug_boxes", false)
 
 /// Hide chords
 /// -> state
 #let chord_mode = state("chord_mode", mode.all)
+
+#let chord_mode_scope(mode: mode.all, doc) = {
+  let previous = chord_mode.get()
+  chord_mode.update(mode)
+  doc
+  chord_mode.update(previous)
+}
 
 #let chord_box(spacing: relative, chord) = context {
   box(
@@ -102,24 +109,29 @@
       // Hide alternative chords (only standard chords are enabled)
       or (opts.alt and current_mode == mode.standard)
   ) {
-    text
+    return text
   }
 
   let chord = transpose_automatic(chord)
 
   // Inline mode
   if opts == none {
-    chord
-    text
+    return {
+      chord
+      text
+    }
   }
 
   // TODO: Automatic spacing
   if spacing != none {}
 
   if text == none {
+    // Not attached to any text
     hovering_chord(opts: opts, chord)
   } else {
-    // Stacked chord
+    // Attached to some text
     stacked_chord(opts: opts, chord, text)
   }
 }
+
+#let c = chord

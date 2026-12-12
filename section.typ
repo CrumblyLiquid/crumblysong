@@ -1,70 +1,219 @@
-#import "./chord.typ": chord_top
+#import "./chord.typ": chord_mode_scope, mode
 
-#let section(
-  ref: none,
-  numbering: none,
-  doc,
-) = {
-  // Spacing between the section marker
-  // and the section body
-  let spacing = 0.75em
+/// Height of the first standard chord
+/// (if there is one)
+///
+/// -> length
+#let first_chord_height() = {
+  let chords = query(selector(<chord>).within(list).after(here()))
+  if chords.len() == 0 {
+    return 0em
+  }
 
-  // Ribbon overshoot over the top/bottom each
-  // (not divided between the top and bottom)
-  let overshoot = 0.25em
+  let first_chord = chords.first()
 
-  // Additional horizontal shift of the ribbon
-  let shift = 0em
+  let here_y = here().position().y
+  let chord_y = first_chord.location().position().y
 
-  // Ribbon stroke
-  let stroke = (
-    thickness: 1.5pt,
-    paint: navy,
-  )
+  if here_y == chord_y {
+    return measure(first_chord).height
+  } else {
+    return 0em
+  }
+}
 
-  let body = context {
-    // Height of the first standard chord (if there is one)
-    let chord_height = {
-      let chords = query(selector(<chord>).within(list).after(here()))
-      if chords.len() == 0 {
-        0em
-      } else {
-        let first_chord = chords.first()
+/// Returns correctly formatted section index
+/// or none if nothing should be displayed
+///
+/// - ref (label): Reference to another section
+/// - section_counter (counter): Section type counter
+/// - numbering (function): Numbering function
+/// -> content
+#let section_index(ref: none, section_counter: none, numbering: none) = {
+  if section_counter == none or numbering == none {
+    return none
+  }
 
-        let here_y = here().position().y
-        let chord_y = first_chord.location().position().y
+  let counter_value = if ref != none {
+    section_counter.at(ref).first() + 1
+  } else {
+    section_counter.at(here()).first() + 1
+  }
 
-        if here_y == chord_y {
-          measure(first_chord).height
-        } else {
-          0em
-        }
-      }
-    }
+  std.numbering(numbering, counter_value)
+}
 
-    let line_start = (
-      -(spacing / 2) + stroke.thickness / 2,
-      chord_height - overshoot,
-    )
+/// Number of sections of this type in the current song
+///
+/// - section_counter (counter): Section type counter
+/// -> int
+#let section_count(section_counter) = {
+  let song_end = query(selector(<song-end>).after(here()))
+  let value = if song_end.len() > 0 {
+    section_counter.at(song_end.first().location())
+  } else {
+    // Fallback for when there's no song_end (outside of a song environment)
+    section_counter.final()
+  }
 
-    // Ribbon line length
-    // - take the height
-    // - subtract the height of the chord (so the ribbon doesn't include the chords)
-    // - add 2 * overshoot - one to compensate for the offset at the top
-    //   and one to extend it at the bottom
-    let line_length = measure(doc).height - chord_height + 2 * overshoot
+  value.first()
+}
 
-    place(line(
-      start: line_start,
-      length: line_length,
-      angle: 90deg,
-      stroke: stroke,
-    ))
-    block(
-      stroke: none,
-      doc,
+/// Assembles section marker
+///
+/// - ref (label): Reference to another section
+/// - section_counter (counter): Section type counter
+/// - marker (dictionary): Marker settings
+/// -> content
+#let section_marker(ref: none, section_counter: none, marker: none) = {
+  let index = if (
+    section_counter != none
+      and marker.at("autohide", default: false)
+      and section_count(section_counter) == 1
+  ) {
+    none
+  } else {
+    section_index(
+      ref: ref,
+      section_counter: section_counter,
+      numbering: marker.at("numbering", default: none),
     )
   }
 
-  list(marker: block(stroke: none)[R:], body-indent: spacing, body)
+  show: marker.at("style", default: body => { body })
+
+  marker.at("prefix", default: none)
+  index
+  marker.at("suffix", default: none)
+}
+
+/// Marks a snippet from a section to be used for references
+///
+/// - body (content): Content of the snippet
+/// -> content
+#let snip(body) = {
+  [#metadata(body)<snip>]
+  body
+}
+
+/// Returns snippet for the section specified by `ref`
+///
+/// - ref (label): Reference to another section
+/// -> content
+#let get_snippet(ref: none) = {
+  if ref == none {
+    return none
+  }
+
+  let start = locate(ref)
+  let end = query(selector(<section-end>).after(start)).first().location()
+
+  let snips = query(selector(<snip>).after(start).before(end))
+
+  if snips.len() == 0 {
+    return none
+  }
+
+  snips.first().value
+}
+
+/// Generic song section
+///
+/// - ref (label): Reference to an existing section
+/// - marker (dictionary): Marker settings (prefix, suffix, numbering, autohide)
+/// - section_counter (counter): Section counter
+/// - spacing (length): Spacing between the section marker
+///                     and the section body
+///                     (stroke thickness doesn't affect spacing)
+/// - overshoot (length): Ribbon overshoot over the top/bottom
+///                       (not divided between the top and bottom)
+/// - stroke (dictionary): Ribbon stroke settings
+/// - doc (content): Content of the section (lyrics and/or chords)
+/// -> content
+#let section(
+  ref: none,
+  marker: (),
+  section_counter: none,
+  spacing: 0.75em,
+  overshoot: 0.25em,
+  stroke: none,
+  ..args,
+) = context {
+  if section_counter != none and ref == none {
+    section_counter.step()
+  }
+
+  let doc = args.pos().at(0, default: none)
+
+  let section_content = if doc == none and ref != none {
+    chord_mode_scope(mode: mode.disabled, get_snippet(ref: ref))
+    [...]
+  } else {
+    doc
+  }
+
+  // === Marker ===
+  let assembled_marker = section_marker(
+    ref: ref,
+    section_counter: section_counter,
+    marker: marker,
+  )
+
+  // === Ribbon ===
+  let chord_height = first_chord_height()
+
+  // === Body ===
+  let body = {
+    block(
+      stroke: (left: stroke),
+      outset: (
+        left: spacing / 2,
+        top: overshoot - chord_height,
+        bottom: overshoot,
+      ),
+      section_content,
+    )
+    [#metadata(none)<section-end>]
+  }
+
+  list(
+    marker: assembled_marker,
+    body-indent: spacing,
+    body,
+  )
+}
+
+#let chorus_counter = counter("chorus")
+#let chorus = section.with(
+  section_counter: chorus_counter,
+  marker: (
+    prefix: "R",
+    suffix: ":",
+    numbering: "1",
+    style: text.with(weight: "bold"),
+    autohide: true,
+  ),
+  stroke: (
+    thickness: 0.125em,
+    paint: navy,
+  ),
+)
+
+#let verse_counter = counter("verse")
+#let verse = section.with(
+  section_counter: verse_counter,
+  marker: (
+    numbering: "1.",
+    style: text.with(weight: "bold"),
+    autohide: false,
+  ),
+  stroke: (
+    thickness: 0.125em,
+    paint: gray,
+  ),
+)
+
+#let reset_counters() = {
+  chorus_counter.update(0)
+  verse_counter.update(0)
 }
