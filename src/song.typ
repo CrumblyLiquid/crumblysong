@@ -1,9 +1,10 @@
-#import "./paging.typ": autobreak
-#import "./section.typ": reset_counters
+#import "paging.typ": autobreak
+#import "section.typ": reset_section_counters
+#import "transpose.typ": transpose_absolute
 
 #let style-state = state("style-state", (
-  song: dictionary,
-  first-header: bool,
+  song: (title: "", author: "", url: ""),
+  first-header: true,
 ) => {
   block(width: 100%, height: 100%, stroke: black)[#song.title - #first-header]
 })
@@ -35,7 +36,7 @@
     url: url,
   )
 
-  reset_counters()
+  reset_section_counters()
 
   autobreak(align: spread, {
     // === Metadata ===
@@ -59,24 +60,8 @@
     )
 
     // === Content ===
-    doc
+    transpose_absolute(transpose, doc)
 
     [#metadata(none)<song-end>]
   })
 }
-
-#let xsong(num, w, s) = song(
-  title: "Pisnicka " + str(num),
-  author: "Crumbly and his band",
-  block(stroke: blue, breakable: true)[
-    == Pisnicka #num
-
-    #v(w / 2)
-
-    Mid
-
-    #v(w / 2)
-
-    Konec #num
-  ],
-)
