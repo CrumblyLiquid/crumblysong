@@ -1,4 +1,4 @@
-#import "./transpose.typ": transpose_automatic
+#import "./transpose.typ": transpose_chord, transpose_state
 #import "./chord/opts.typ" as opts
 #import "./chord/spacing.typ" as spacing
 #import "./chord/mode.typ" as mode
@@ -9,20 +9,39 @@
 /// -> state
 #let debug_boxes = state("debug_boxes", false)
 
-/// Hide chords
+/// Chord mode state stack
+/// (read the last one for the currently active one)
+///
+/// Making this a stack means `chord_mode_scope`
+/// doesn't require a context since we don't query
+/// the state to save the "previous" value
+///
 /// -> state
-#let chord_mode = state("chord_mode", mode.all)
+#let chord_mode = state("chord_mode", (mode.all,))
 
+// TODO: Comment `chord_mode_scope`
+
+///
+///
+/// - mode ():
+/// - doc ():
+/// ->
 #let chord_mode_scope(mode: mode.all, doc) = {
-  let previous = chord_mode.get()
-  chord_mode.update(mode)
+  chord_mode.update(stack => stack + (mode,))
   doc
-  chord_mode.update(previous)
+  chord_mode.update(stack => stack.slice(0, -1))
 }
 
-#let chord_box(spacing: relative, chord) = context {
+/// Returns the text height
+///
+/// -> length
+#let text_height() = {
+  return measure([~]).height
+}
+
+#let chord_box(spacing: relative, debug: false, chord) = {
   box(
-    stroke: if debug_boxes.get() { green.transparentize(40%) } else { none },
+    stroke: if debug { green.transparentize(40%) } else { none },
     inset: (bottom: spacing),
     chord,
   )
@@ -30,77 +49,75 @@
 
 #let chord_top(
   opts: (spacing: 0.5em, scale: 100%, alt: false),
+  debug: false,
   chord,
-) = context {
-  let box = scale(opts.scale, reflow: true, chord_box(
-    spacing: opts.spacing,
-    chord,
-  ))
+) = {
+  let box = chord_box(spacing: opts.spacing, debug: debug, chord)
 
-  if opts.alt != none {
-    box
+  let scaled_box = if opts.scale != 100% {
+    scale(opts.scale, reflow: true, box)
   } else {
-    place(bottom, float: true, box)
+    box
+  }
+
+  // TODO: Why none here?
+  // opts.alt should be true/false
+  if opts.alt != none {
+    scaled_box
+  } else {
+    place(bottom, float: true, scaled_box)
   }
 }
 
-#let stacked_chord(opts: dictionary, chord, text) = context {
-  let top = if not opts.alt {
-    [#chord_top(opts: opts, chord) <chord>]
-  } else {
-    [#chord_top(opts: opts, chord) <chord-alt>]
-  }
+#let stacked_chord(opts: dictionary, debug: false, chord, text) = {
+  let top = chord_top(opts: opts, debug: debug, chord)
 
   if not opts.alt {
     // Standard
     box(
-      stroke: if debug_boxes.get() { red.transparentize(40%) } else { none },
+      stroke: if debug { red.transparentize(40%) } else { none },
       stack(top, text),
     )
   } else {
     // Alternative
     box(
-      stroke: if debug_boxes.get() { red.transparentize(40%) } else { none },
+      stroke: if debug { red.transparentize(40%) } else { none },
       {
-        place(alignment.bottom, top, dy: -measure([~]).height)
+        place(alignment.bottom, top, dy: -text_height())
         text
       },
     )
   }
 }
 
-#let hovering_chord(opts: dictionary, chord) = context {
-  let top = if not opts.alt {
-    [#chord_top(opts: opts, chord) <chord>]
-  } else {
-    [#chord_top(opts: opts, chord) <chord-alt>]
-  }
+#let hovering_chord(opts: dictionary, debug: false, chord) = {
+  let top = chord_top(opts: opts, debug: debug, chord)
 
   if not opts.alt {
     // Standard
     box(
-      stroke: if debug_boxes.get() { red.transparentize(40%) } else { none },
+      stroke: if debug { red.transparentize(40%) } else { none },
       place(top),
-      height: measure([~]).height + measure(top).height,
+      height: text_height() + measure(top).height,
     )
   } else {
     // Alternative
     box(
-      stroke: if debug_boxes.get() { red.transparentize(40%) } else { none },
-      place(alignment.bottom, top, dy: -measure([~]).height),
+      stroke: if debug { red.transparentize(40%) } else { none },
+      place(alignment.bottom, top, dy: -text_height()),
     )
   }
 }
 
-#let chord(
+#let chord_inner(
   opts: opts.standard,
-  spacing: spacing.disabled,
+  spacing: spacing.word,
   ..content,
 ) = context {
   let chord = content.pos().first()
   let text = content.pos().at(1, default: none)
 
-  let current_mode = chord_mode.get()
+  let current_mode = chord_mode.get().last()
   if (
     // No chord given -> just print the text
     chord == none
@@ -112,7 +129,8 @@
     return text
   }
 
-  let chord = transpose_automatic(chord)
+  let transpose_amount = int(transpose_state.get())
+  let chord = transpose_chord(amount: transpose_amount, chord)
 
   // Inline mode
   if opts == none {
@@ -122,16 +140,31 @@
     }
   }
 
+  let debug = debug_boxes.get()
+
   // TODO: Automatic spacing
   if spacing != none {}
 
   if text == none {
     // Not attached to any text
-    hovering_chord(opts: opts, chord)
+    hovering_chord(opts: opts, debug: debug, chord)
   } else {
     // Attached to some text
-    stacked_chord(opts: opts, chord, text)
+    stacked_chord(opts: opts, debug: debug, chord, text)
   }
 }
+
+/// Check if `it` is labelled as a chord
+///
+/// - it ():
+/// -> bool
+#let is_chord(it) = it.at("label", default: none) == <chord-mark>
+
+/// Marks the chord with a label so it can be located
+/// while walking the content tree
+///
+/// - args (): `chord_inner` arguments
+/// -> content
+#let chord(..args) = [#chord_inner(..args)<chord-mark>]
 
 #let c = chord

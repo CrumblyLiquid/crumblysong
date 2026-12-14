@@ -1,25 +1,69 @@
-#import "./chord.typ": chord_mode_scope, mode
+#import "./chord.typ": chord_mode_scope, is_chord, mode, text_height
 
-/// Height of the first standard chord
-/// (if there is one)
+/// Walks the content tree to find the first marked chord
 ///
+/// - it (content): Content tree to walk
+/// -> content, bool, none
+#let walk_first_chord(it) = {
+  // Reached the end of the tree
+  if it == none { return none }
+
+  // Found the chord
+  if is_chord(it) { return it }
+
+  // Reached the end of line/paragraph
+  // so we should stop since we only care about
+  // chords on the first line
+  if it.func() in (linebreak, parbreak) { return false }
+
+  // Walk the inside of the functions
+  if it.func() in (strong, emph) {
+    return walk_first_chord(it.body)
+  }
+
+  // Walk the children
+  if it.has("children") {
+    for child in it.at("children") {
+      let result = walk_first_chord(child)
+      if result != none {
+        // Either a chord was found (returns chord)
+        // or linebreak/parbreak was reached (returns false)
+        return result
+      }
+    }
+
+    // Haven't found anything in the children
+    return none
+  }
+
+  return none
+}
+
+/// Finds the first marked chord
+///
+/// - it (content): Content tree to walk
+/// -> content, none
+#let find_first_chord(it) = {
+  let result = walk_first_chord(it)
+  if type(result) != content {
+    return none
+  }
+
+  return content
+}
+
+/// Height of the chord top as approximated by
+/// subtracting unstyled text height from total chord height
+///
+/// - chord (content, none): Output of first_chord
 /// -> length
-#let first_chord_height() = {
-  let chords = query(selector(<chord>).within(list).after(here()))
-  if chords.len() == 0 {
-    return 0em
-  }
+#let chord_height(chord) = {
+  // No chords found either on the first line or
+  if type(chord) != content { return 0em }
 
-  let first_chord = chords.first()
-
-  let here_y = here().position().y
-  let chord_y = first_chord.location().position().y
-
-  if here_y == chord_y {
-    return measure(first_chord).height
-  } else {
-    return 0em
-  }
+  // Sometimes chords can have negative size
+  // (alternative-hovering or hidden)
+  calc.max(0pt, measure(chord).height - text_height())
 }
 
 /// Returns correctly formatted section index
@@ -138,49 +182,51 @@
   overshoot: 0.25em,
   stroke: none,
   ..args,
-) = context {
-  if section_counter != none and ref == none {
-    section_counter.step()
-  }
-
+) = {
   let doc = args.pos().at(0, default: none)
+  let first_chord = find_first_chord(doc)
 
-  let section_content = if doc == none and ref != none {
-    chord_mode_scope(mode: mode.disabled, get_snippet(ref: ref))
-    [...]
-  } else {
-    doc
-  }
+  context {
+    let first_chord_height = chord_height(first_chord)
 
-  // === Marker ===
-  let assembled_marker = section_marker(
-    ref: ref,
-    section_counter: section_counter,
-    marker: marker,
-  )
+    if section_counter != none and ref == none {
+      section_counter.step()
+    }
 
-  // === Ribbon ===
-  let chord_height = first_chord_height()
+    let section_content = if doc == none and ref != none {
+      chord_mode_scope(mode: mode.disabled, get_snippet(ref: ref))
+      [...]
+    } else {
+      doc
+    }
 
-  // === Body ===
-  let body = {
-    block(
-      stroke: (left: stroke),
-      outset: (
-        left: spacing / 2,
-        top: overshoot - chord_height,
-        bottom: overshoot,
-      ),
-      section_content,
+    // === Marker ===
+    let assembled_marker = section_marker(
+      ref: ref,
+      section_counter: section_counter,
+      marker: marker,
     )
-    [#metadata(none)<section-end>]
-  }
 
-  list(
-    marker: assembled_marker,
-    body-indent: spacing,
-    body,
-  )
+    // === Body ===
+    let body = {
+      block(
+        stroke: (left: stroke),
+        outset: (
+          left: spacing / 2,
+          top: overshoot - first_chord_height,
+          bottom: overshoot,
+        ),
+        section_content,
+      )
+      [#metadata(none)<section-end>]
+    }
+
+    list(
+      marker: assembled_marker,
+      body-indent: spacing,
+      body,
+    )
+  }
 }
 
 #let chorus_counter = counter("chorus")

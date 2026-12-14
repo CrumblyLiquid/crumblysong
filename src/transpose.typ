@@ -121,13 +121,3 @@
     })
     .join(" ")
 }
-
-/// Automatically transpose the chord
-/// based on the current `transpose_state`
-///
-/// - chord (content): Chord content to transpose
-/// -> content
-#let transpose_automatic(chord) = context {
-  let amount = int(transpose_state.get())
-  return transpose_chord(amount: amount, chord)
-}
