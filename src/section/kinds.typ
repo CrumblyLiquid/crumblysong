@@ -1,4 +1,4 @@
-#import "section.typ": section
+#import "section.typ": primary_chords_policy, section
 
 #let chorus_counter = counter("chorus")
 #let chorus = section.with(
@@ -14,6 +14,7 @@
     thickness: 0.125em,
     paint: navy,
   ),
+  chords_policy: primary_chords_policy.every_occurence,
 )
 
 #let verse_counter = counter("verse")
@@ -28,6 +29,7 @@
     thickness: 0.125em,
     paint: gray,
   ),
+  chords_policy: primary_chords_policy.first_occurence,
 )
 
 #let reset_section_counters() = {

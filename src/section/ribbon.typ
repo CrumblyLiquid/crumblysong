@@ -1,5 +1,4 @@
-#import "../chord.typ": is_chord
-#import "../chord.typ": text_height
+#import "../chord.typ": is_floating_chord, text_height
 
 /// Walks the content tree to find the first marked chord
 ///
@@ -10,7 +9,7 @@
   if it == none { return none }
 
   // Found the chord
-  if is_chord(it) { return it }
+  if is_floating_chord(it) { return it }
 
   // Reached the end of line/paragraph
   // so we should stop since we only care about
