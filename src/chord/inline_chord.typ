@@ -6,7 +6,7 @@
   let chord = args.pos().first()
   let text = args.pos().at(1, default: none)
 
-  let enabled = chords_enabled.get()
+  let enabled = chords_enabled.get().last()
   // Chords disabled
   if (not enabled) {
     return text

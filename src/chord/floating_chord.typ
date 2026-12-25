@@ -1,6 +1,8 @@
 #import "options.typ": (
   chord_category, chord_setting, chords_enabled, get_options, options as opts_t,
-  spacing as spacing_t,
+)
+#import "spacing.typ": (
+  between as between_t, chord_overhang, chord_padding, spacing as spacing_t,
 )
 #import "render.typ": debug_boxes, hovering_chord, stacked_chord
 #import "../transpose.typ": transpose_chord, transpose_state
@@ -14,6 +16,7 @@
 #let floating_chord_inner(
   options_override: none,
   spacing_override: none,
+  spacing_info: none,
   ..content,
 ) = context {
   let chord = content.pos().first()
@@ -30,7 +33,7 @@
   }
 
   let current_setting = chord_setting.get()
-  let current_category = chord_category.get().last()
+  let current_category = chord_category.get().stack.last()
 
   let default_options = get_options(
     chords_enabled: chords_enabled,
@@ -57,27 +60,61 @@
 
   let debug = debug_boxes.get()
 
-  // TODO: Automatic spacing
-  if spacing != spacing_t.disabled {}
-
   let transpose_amount = transpose_state.get().last()
   let chord = transpose_chord(amount: transpose_amount, chord)
 
-  if text == none {
+  let rendered_chord = if text == none {
     // Not attached to any text
     hovering_chord(opts: options, debug: debug, chord)
   } else {
     // Attached to some text
     stacked_chord(opts: options, debug: debug, chord, text)
   }
+
+  // No spacing or no info for spacing to be inserted
+  if (
+    spacing == spacing_t.disabled
+      or spacing_info == none
+      or spacing_info.previous_args == none
+  ) {
+    return rendered_chord
+  }
+
+  let previous_overhang = chord_overhang(
+    spacing_info.previous_args,
+    options: options,
+    transpose_amount: transpose_amount,
+    debug: debug,
+  )
+
+  chord_padding(
+    spacing_info.leading_content,
+    needed: previous_overhang + spacing.min-space.to-absolute(),
+    word: spacing_info.between_mode == between_t.word,
+    spacing: spacing,
+  )
+  rendered_chord
 }
+
+/// Renders a chord node (metadata carrying the chord's arguments)
+///
+/// - node (content): Chord node created by `floating_chord`
+///                   with added spacing_info from `traverse_content`
+/// -> content
+#let render_chord(node) = floating_chord_inner(
+  spacing_info: node.value.spacing_info,
+  ..node.value.args,
+)
 
 /// Marks the chord with a label so it can be located
 /// while walking the content tree
 ///
 /// - args (): `chord_inner` arguments
 /// -> content
-#let floating_chord(..args) = [#floating_chord_inner(..args)<chord-mark>]
+#let floating_chord(..args) = [#metadata((
+  args: args,
+  spacing_info: none,
+))<chord-mark>]
 
 /// Check if `it` is labelled as a chord
 ///

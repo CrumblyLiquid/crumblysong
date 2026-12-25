@@ -1,13 +1,27 @@
 #import "ribbon.typ": chord_height, find_first_chord
 #import "marker.typ": section_marker
 #import "snippet.typ": get_snippet
-#import "../chord.typ": chords_enabled, chords_enabled_scope, primary
+#import "../chord.typ": (
+  category, chord_category_scope, chords_enabled, chords_enabled_scope,
+  traverse_content,
+)
 
 #let primary_chords_policy = (
   every_occurence: "every",
   first_occurence: "first",
   manual: "manual",
 )
+
+#let policy_category(policy) = (n, current) => {
+  if (
+    policy == primary_chords_policy.every_occurence
+      or (policy == primary_chords_policy.first_occurence and n == 0)
+  ) {
+    category.primary
+  } else {
+    current
+  }
+}
 
 /// Generic song section
 ///
@@ -30,15 +44,25 @@
   overshoot: 0.25em,
   stroke: none,
   chords_policy: none,
+  kind: none,
   ..args,
 ) = {
   let doc = args.pos().at(0, default: none)
   let first_chord = find_first_chord(doc)
 
+  if doc != none and ref == none {
+    doc = traverse_content(doc, none).first()
+    doc = chord_category_scope(
+      section_kind: kind,
+      category_input: policy_category(chords_policy),
+      doc,
+    )
+  }
+
   context {
     let first_chord_height = chord_height(first_chord)
 
-    if ref == none {
+    if ref == none and section_counter != none {
       section_counter.step()
     }
 
@@ -46,19 +70,7 @@
       chords_enabled_scope(enabled: false, get_snippet(ref: ref))
       [...]
     } else {
-      let first_section = (section_counter.get().first() == 0)
-
-      if (
-        (
-          first_section
-            and chords_policy == primary_chords_policy.first_occurence
-        )
-          or chords_policy == primary_chords_policy.every_occurence
-      ) {
-        primary(doc)
-      } else {
-        doc
-      }
+      doc
     }
 
     // === Marker ===

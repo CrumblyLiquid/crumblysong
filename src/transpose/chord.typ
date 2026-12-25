@@ -48,7 +48,7 @@
 /// - amount (int): How much to transpose by
 /// - part (str): Part of the chord
 /// -> str
-#let transpose_part(amount: int, part) = {
+#let transpose_part(amount: 0, part) = {
   // Separate the root note from the suffix
   let match = part.match(regex("^([A-H][#b]?)(.*)"))
   if match != none {

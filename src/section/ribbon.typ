@@ -1,4 +1,4 @@
-#import "../chord.typ": is_floating_chord, text_height
+#import "../chord.typ": is_floating_chord, render_chord, text_height
 
 /// Walks the content tree to find the first marked chord
 ///
@@ -63,5 +63,5 @@
 
   // Sometimes chords can have negative size
   // (alternative-hovering or hidden)
-  calc.max(0pt, measure(chord).height - text_height())
+  calc.max(0pt, measure(render_chord(chord)).height - text_height())
 }

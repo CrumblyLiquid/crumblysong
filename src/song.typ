@@ -1,6 +1,7 @@
 #import "paging.typ": autobreak
 #import "section.typ": reset_section_counters
-#import "transpose.typ": transpose_absolute
+#import "chord.typ": render_chord
+#import "transpose.typ": transpose_offset
 
 #let style-state = state("style-state", (
   song: (title: "", author: "", url: ""),
@@ -37,6 +38,7 @@
   )
 
   reset_section_counters()
+  show <chord-mark>: render_chord
 
   autobreak(align: spread, {
     // === Metadata ===
@@ -60,7 +62,7 @@
     )
 
     // === Content ===
-    transpose_absolute(transpose, doc)
+    transpose_offset(transpose, doc)
 
     [#metadata(none)<song-end>]
   })

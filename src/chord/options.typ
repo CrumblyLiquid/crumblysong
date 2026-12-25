@@ -13,10 +13,13 @@
   disabled: "disabled",
   all: "all",
   primary_only: "primary_only",
-  primary_and_secondary: "primar_and_secondary",
+  primary_and_secondary: "primary_and_secondary",
 )
 
-#let chord_setting = state("chord_setting", settings.primary_and_secondary)
+#let chord_setting = state("chord_setting", settings.at(sys.inputs.at(
+  "chords",
+  default: "primary_and_secondary",
+)))
 
 #let category = (
   primary: "primary",
@@ -26,33 +29,49 @@
 /// Chord mark
 ///
 /// -> state
-#let chord_category = state("chord_category", (category.secondary,))
+#let chord_category = state("chord_category", (
+  stack: (category.secondary,),
+  seen: (:),
+))
 
-#let chord_category_scope(category: none, doc) = {
-  chord_category.update(stack => stack + (category,))
+#let chord_category_scope(category_input: none, section_kind: none, doc) = {
+  chord_category.update(curr_state => {
+    let seen_of_kind = if section_kind != none {
+      curr_state.seen.at(section_kind, default: 0)
+    } else {
+      0
+    }
+
+    let selected_category = if type(category_input) == function {
+      category_input(seen_of_kind, curr_state.stack.last())
+    } else {
+      category_input
+    }
+
+    (
+      stack: curr_state.stack + (selected_category,),
+      seen: if section_kind == none { curr_state.seen } else {
+        curr_state.seen + ((section_kind): seen_of_kind + 1)
+      },
+    )
+  })
+
   doc
-  chord_category.update(stack => stack.slice(0, -1))
+
+  chord_category.update(curr_state => (
+    curr_state + (stack: curr_state.stack.slice(0, -1))
+  ))
 }
 
+#let reset_chord_category() = chord_category.update(s => s + (seen: (:)))
+
 #let primary(doc) = {
-  chord_category_scope(category: category.primary, doc)
+  chord_category_scope(category_input: category.primary, doc)
 }
 
 #let secondary(doc) = {
-  chord_category_scope(category: category.secondary, doc)
+  chord_category_scope(category_input: category.secondary, doc)
 }
-
-#let between = (
-  nothing: "none",
-  space: "space",
-  word: "word",
-)
-
-#let spacing = (
-  disabled: none,
-  standard: (min-space: 0.3em, spacer: none),
-  word: (min-space: 0.3em, spacer: [-]),
-)
 
 #let options = (
   standard: (spacing: 0.5em, scale: 100%, alt: false),
@@ -103,5 +122,7 @@
       )
     }
   }
+
+  panic("Invalid chord setting: " + repr(current_setting))
 }
 
