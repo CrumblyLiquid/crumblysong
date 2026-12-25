@@ -63,17 +63,20 @@
   let doc = args.pos().at(0, default: none)
   let first_chord = find_first_chord(doc)
 
-  if doc != none and ref == none {
+  if doc != none {
     let (annotated_doc, last_chord) = traverse_content(doc, none)
-    annotated_doc = if last_chord != none {
+    doc = if last_chord != none {
       annotated_doc + line_end_mark(last_chord)
     } else {
       annotated_doc
     }
+  }
+
+  if doc != none and ref == none {
     doc = chord_category_scope(
       section_kind: kind,
       category_input: policy_category(chords_policy),
-      annotated_doc,
+      doc,
     )
   }
 

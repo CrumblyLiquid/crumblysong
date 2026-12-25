@@ -81,7 +81,7 @@
   marker: (
     prefix: "S",
     suffix: ":",
-    numbering: "1",
+    numbering: none,
     style: text.with(weight: "bold"),
     autohide: true,
   ),
