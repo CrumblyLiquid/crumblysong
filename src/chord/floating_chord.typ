@@ -139,10 +139,15 @@
 /// - node (content): Chord node created by `floating_chord`
 ///                   with added spacing_info from `traverse_content`
 /// -> content
-#let render_chord(node) = floating_chord_inner(
-  spacing_info: node.value.spacing_info,
-  ..node.value.args,
-)
+#let render_chord(node) = {
+  floating_chord_inner(
+    spacing_info: node.value.spacing_info,
+    ..node.value.args,
+  )
+  // Word join symbol so that a line can't break
+  // between the chord and the text after it
+  sym.wj
+}
 
 /// Marks the chord with a label so it can be located
 /// while walking the content tree
