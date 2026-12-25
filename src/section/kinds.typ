@@ -17,6 +17,7 @@
     thickness: 0.125em,
     paint: navy,
   ),
+  fill: navy.transparentize(95%),
 )
 
 #let verse_counter = counter("verse")

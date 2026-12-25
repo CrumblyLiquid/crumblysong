@@ -296,6 +296,18 @@
   [#metadata(annotated_value)<chord-mark>]
 }
 
+/// Marks the end of a line that has a chord,
+/// so the chord's overhang past the text after
+/// it can be made to take up space
+/// (rendered by the show rule for <chord-line-end>)
+///
+/// - previous_chord (dictionary): The last chord on the line
+/// -> content
+#let line_end_mark(previous_chord) = [#metadata((
+  previous_args: previous_chord.args,
+  leading_content: previous_chord.following_nodes.join(default: []),
+))<chord-line-end>]
+
 /// Handles `node` without children.
 ///
 /// It either:
@@ -314,7 +326,11 @@
   }
 
   if node.func() in (linebreak, parbreak) {
-    return (node, none)
+    if previous_chord == none {
+      return (node, none)
+    }
+
+    return ([#line_end_mark(previous_chord)#node], none)
   }
 
   if previous_chord != none {

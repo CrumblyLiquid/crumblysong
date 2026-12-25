@@ -7,6 +7,43 @@
 #import "render.typ": debug_boxes, hovering_chord, stacked_chord
 #import "../transpose.typ": transpose_chord, transpose_state
 
+/// Renders an invisible box as wide as the last chord's
+/// overhang so the line's width includes the chord
+///
+/// - node (content): Marker created by `line_end_mark`
+/// -> content
+#let render_line_end(node) = context {
+  let chords_enabled = chords_enabled.get().last()
+  if not chords_enabled {
+    return
+  }
+
+  let default_options = get_options(
+    chords_enabled: chords_enabled,
+    current_category: chord_category.get().stack.last(),
+    current_setting: chord_setting.get(),
+  )
+  if not default_options.enabled {
+    return
+  }
+
+  let overhang = chord_overhang(
+    node.value.previous_args,
+    options: default_options.options,
+    transpose_amount: transpose_state.get().last(),
+    debug: debug_boxes.get(),
+  )
+  if overhang <= 0pt {
+    return
+  }
+
+  // Without a trailing space (it collapses at the line end)
+  let text_width = measure([#box()#node.value.leading_content]).width
+  if overhang > text_width {
+    box(width: overhang - text_width)
+  }
+}
+
 ///
 ///
 /// - opts (): Override

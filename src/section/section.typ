@@ -3,7 +3,7 @@
 #import "snippet.typ": get_snippet
 #import "../chord.typ": (
   category, chord_category_scope, chords_enabled, chords_enabled_scope,
-  traverse_content,
+  line_end_mark, traverse_content,
 )
 
 #let primary_chords_policy = (
@@ -34,28 +34,38 @@
 /// - overshoot (length): Ribbon overshoot over the top/bottom
 ///                       (not divided between the top and bottom)
 /// - stroke (dictionary): Ribbon stroke settings
+/// - fill (color, gradient, none): Background behind the section body,
+///                                 starting at the ribbon
+///                                 (same outsets as the ribbon)
 /// - doc (content): Content of the section (lyrics and/or chords)
 /// -> content
 #let section(
   ref: none,
-  marker: (),
+  kind: none,
   section_counter: none,
+  chords_policy: none,
+  marker: (),
+  marker_width: 1.75em,
   spacing: 0.75em,
   overshoot: 0.25em,
   stroke: none,
-  chords_policy: none,
-  kind: none,
+  fill: none,
   ..args,
 ) = {
   let doc = args.pos().at(0, default: none)
   let first_chord = find_first_chord(doc)
 
   if doc != none and ref == none {
-    doc = traverse_content(doc, none).first()
+    let (annotated_doc, last_chord) = traverse_content(doc, none)
+    annotated_doc = if last_chord != none {
+      annotated_doc + line_end_mark(last_chord)
+    } else {
+      annotated_doc
+    }
     doc = chord_category_scope(
       section_kind: kind,
       category_input: policy_category(chords_policy),
-      doc,
+      annotated_doc,
     )
   }
 
@@ -84,6 +94,7 @@
     let body = {
       block(
         stroke: (left: stroke),
+        fill: fill,
         outset: (
           left: spacing / 2,
           top: overshoot - first_chord_height,
@@ -95,7 +106,7 @@
     }
 
     list(
-      marker: assembled_marker,
+      marker: box(width: marker_width, align(right, assembled_marker)),
       body-indent: spacing,
       body,
     )

@@ -1,4 +1,6 @@
-#import "floating_chord.typ": floating_chord, is_floating_chord, render_chord
+#import "floating_chord.typ": (
+  floating_chord, is_floating_chord, render_chord, render_line_end,
+)
 #import "inline_chord.typ": inline_chord
 
 #let c = floating_chord

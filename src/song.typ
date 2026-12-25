@@ -1,6 +1,6 @@
 #import "paging.typ": autobreak
 #import "section.typ": reset_section_counters
-#import "chord.typ": render_chord
+#import "chord.typ": render_chord, render_line_end
 #import "transpose.typ": transpose_offset
 
 #let style-state = state("style-state", (
@@ -39,6 +39,7 @@
 
   reset_section_counters()
   show <chord-mark>: render_chord
+  show <chord-line-end>: render_line_end
 
   autobreak(align: spread, {
     // === Metadata ===

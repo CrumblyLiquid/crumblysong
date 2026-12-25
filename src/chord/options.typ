@@ -74,8 +74,8 @@
 }
 
 #let options = (
-  standard: (spacing: 0.5em, scale: 100%, alt: false),
-  alternative: (spacing: 0.25em, scale: 50%, alt: true),
+  standard: (spacing: 0.3em, scale: 100%, alt: false),
+  alternative: (spacing: 0.15em, scale: 50%, alt: true),
 )
 
 #let get_options(
