@@ -50,7 +50,7 @@
   kind: none,
   section_counter: none,
   chords_policy: none,
-  marker: (),
+  marker: (:),
   marker_width: 1.75em,
   spacing: 0.75em,
   overshoot: 0.25em,

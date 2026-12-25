@@ -49,8 +49,8 @@
 
   block(
     width: 100%,
-    inset: (x: 1em, top: 0.5em),
-    below: 1.75em,
+    inset: (x: 1em),
+    below: 1em,
     grid(
       align: (left + horizon, center, right + bottom),
       columns: (1fr, auto, 1fr),
@@ -71,11 +71,10 @@
 /// - transpose (int):
 /// - note (content):
 /// - spread (bool):
-/// - font_size (length, dictionary, none): Text size of the song's body,
-///   e.g. `0.9em` or per variant `(desktop: 0.9em, mobile: 1em)`
-///   (none = the songbook's)
-/// - line_spacing (length, dictionary, none): Line spacing of the song's body,
-///   same format as `font_size`
+/// - font_size (length, dictionary, none): Text size of the song's body
+/// - line_spacing (length, dictionary, none): Line spacing of the song's body
+/// - columns (int, dictionary): Number of columns of the song's body
+/// - gutter (length, dictionary): Space between the columns
 /// - doc (content):
 /// ->
 #let song(
@@ -88,6 +87,8 @@
   spread: false,
   font_size: none,
   line_spacing: none,
+  columns: 1,
+  gutter: 1em,
   doc,
 ) = {
   let meta = (
@@ -120,10 +121,22 @@
     // Only the body, so the header looks the same in every song
     let font_size = for_variant(font_size)
     let line_spacing = for_variant(line_spacing)
-    {
+    let column_count = for_variant(columns)
+    let body = {
       set text(size: font_size) if font_size != none
       set par(leading: line_spacing) if line_spacing != none
       transpose_offset(transpose, doc)
+    }
+
+    if column_count != none and column_count > 1 {
+      let gutter = for_variant(gutter)
+      std.columns(
+        column_count,
+        gutter: if gutter == none { 1em } else { gutter },
+        body,
+      )
+    } else {
+      body
     }
 
     [#metadata(none)<song-end>]
