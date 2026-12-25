@@ -73,9 +73,24 @@
   chord_category_scope(category_input: category.secondary, doc)
 }
 
+// - spacing: Gap between the chord and the lyrics
+// - scale: Chord size relative to the text
+// - alt: Whether the chord is placed over the text
+//        or should take affect the height
+// - style: Function applied to the chord name
 #let options = (
-  standard: (spacing: 0.3em, scale: 100%, alt: false),
-  alternative: (spacing: 0.15em, scale: 50%, alt: true),
+  standard: (
+    spacing: 0.3em,
+    scale: 100%,
+    alt: false,
+    style: text.with(weight: "bold"),
+  ),
+  alternative: (
+    spacing: 0.15em,
+    scale: 50%,
+    alt: true,
+    style: none,
+  ),
 )
 
 #let get_options(

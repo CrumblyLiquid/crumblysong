@@ -1,4 +1,5 @@
 #import "@local/crumblysong:0.2.0": *;
+#show: songbook
 
 #show: doc => song(
   title: "Batalion",

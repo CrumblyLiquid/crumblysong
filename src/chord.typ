@@ -1,5 +1,6 @@
 #import "chord/chord.typ": (
-  c, floating_chord, i, inline_chord, is_floating_chord, render_chord,
+  c, chord_text, floating_chord, i, inline_chord, inline_chords_shown,
+  is_floating_chord, render_chord,
   render_line_end,
 )
 #import "chord/traverse.typ": line_end_mark, traverse_content

@@ -37,6 +37,7 @@
   if type(c) == str { return c }
   if type(c) == content {
     if c.has("text") { return c.text }
+    if c.func() == [ ].func() { return " " }
     if c.has("children") { return c.children.map(content_to_str).join() }
   }
   return ""

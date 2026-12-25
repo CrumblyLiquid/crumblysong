@@ -46,8 +46,9 @@
 
 ///
 ///
-/// - opts (): Override
-/// - spacing ():
+/// - options_override ():
+/// - spacing_override ():
+/// - spacing_info ():
 /// - content ():
 /// ->
 #let floating_chord_inner(

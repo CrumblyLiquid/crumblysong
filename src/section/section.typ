@@ -3,7 +3,7 @@
 #import "snippet.typ": get_snippet
 #import "../chord.typ": (
   category, chord_category_scope, chords_enabled, chords_enabled_scope,
-  line_end_mark, traverse_content,
+  inline_chords_shown, line_end_mark, traverse_content,
 )
 
 #let primary_chords_policy = (
@@ -26,10 +26,14 @@
 /// Generic song section
 ///
 /// - ref (label): Reference to an existing section
-/// - marker (dictionary): Marker settings (prefix, suffix, numbering, autohide)
+/// - kind (str, none): Section kind (used to count occurrences for `chords_policy`)
 /// - section_counter (counter): Section counter
-/// - spacing (length): Spacing between the section marker
-///                     and the section body
+/// - chords_policy (str, none): Which occurrences get primary chords
+///                              (see `primary_chords_policy`)
+/// - marker (dictionary): Marker settings
+///                        (prefix, suffix, numbering, style, autohide)
+/// - marker_width (length): Width of the box of the marker
+/// - spacing (length): Spacing between the section marker and the section body
 ///                     (stroke thickness doesn't affect spacing)
 /// - overshoot (length): Ribbon overshoot over the top/bottom
 ///                       (not divided between the top and bottom)
@@ -37,7 +41,9 @@
 /// - fill (color, gradient, none): Background behind the section body,
 ///                                 starting at the ribbon
 ///                                 (same outsets as the ribbon)
-/// - doc (content): Content of the section (lyrics and/or chords)
+/// - hide_without_chords (bool): Hide the whole section when chords are disabled
+/// - body_style (function, none): Function applied to the section body
+/// - doc (content): Content of the section
 /// -> content
 #let section(
   ref: none,
@@ -50,6 +56,8 @@
   overshoot: 0.25em,
   stroke: none,
   fill: none,
+  hide_without_chords: false,
+  body_style: none,
   ..args,
 ) = {
   let doc = args.pos().at(0, default: none)
@@ -70,6 +78,11 @@
   }
 
   context {
+    // Not counted either, so the numbering of the visible ones stays right
+    if hide_without_chords and not inline_chords_shown() {
+      return
+    }
+
     let first_chord_height = chord_height(first_chord)
 
     if ref == none and section_counter != none {
@@ -81,6 +94,10 @@
       [...]
     } else {
       doc
+    }
+
+    if body_style != none {
+      section_content = body_style(section_content)
     }
 
     // === Marker ===

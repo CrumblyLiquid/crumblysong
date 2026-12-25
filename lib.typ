@@ -1,5 +1,9 @@
 #import "src/song.typ": song
-#import "src/section.typ": chorus, section, snip, verse
+#import "src/variant.typ": for_variant, variant
+#import "src/songbook.typ": songbook
+#import "src/section.typ": (
+  bridge, chorus, prechorus, section, snip, solo, verse,
+)
 #import "src/chord.typ": (
   c, chord_setting, floating_chord, i, inline_chord, primary, secondary,
   settings,

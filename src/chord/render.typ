@@ -20,11 +20,13 @@
 }
 
 #let chord_top(
-  opts: (spacing: 0.5em, scale: 100%, alt: false),
+  opts: (spacing: 0.5em, scale: 100%, alt: false, style: none),
   debug: false,
   chord,
 ) = {
-  let box = chord_box(spacing: opts.spacing, debug: debug, chord)
+  let style = opts.at("style", default: none)
+  let styled_chord = if style == none { chord } else { style(chord) }
+  let box = chord_box(spacing: opts.spacing, debug: debug, styled_chord)
 
   let scaled_box = if opts.scale != 100% {
     scale(opts.scale, reflow: true, box)
