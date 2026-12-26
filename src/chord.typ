@@ -3,6 +3,7 @@
   is_floating_chord, render_chord,
   render_line_end,
 )
+#import "chord/chord_space.typ": chord_colbreak, chord_space
 #import "chord/traverse.typ": line_end_mark, traverse_content
 #import "chord/render.typ": text_height
 #import "chord/options.typ": (

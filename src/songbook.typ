@@ -73,15 +73,6 @@
   footer: auto,
   doc,
 ) = {
-  if variant not in variants {
-    panic(
-      "Unknown variant "
-        + repr(variant)
-        + ", expected one of "
-        + repr(variants.keys()),
-    )
-  }
-
   let settings = variants.at(variant)
 
   let page_size = if paper != auto {

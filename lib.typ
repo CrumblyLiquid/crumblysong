@@ -5,8 +5,8 @@
   bridge, chorus, prechorus, section, snip, solo, verse,
 )
 #import "src/chord.typ": (
-  c, chord_setting, floating_chord, i, inline_chord, primary, secondary,
-  settings,
+  c, chord_colbreak, chord_setting, chord_space, floating_chord, i,
+  inline_chord, primary, secondary, settings,
 )
 #import "src/transpose.typ": transpose_absolute, transpose_offset
 #import "src/repetition.typ": rep
