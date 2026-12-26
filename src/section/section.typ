@@ -120,6 +120,7 @@
           top: overshoot - first_chord_height,
           bottom: overshoot,
         ),
+        breakable: false,
         section_content,
       )
       [#metadata(none)<section-end>]

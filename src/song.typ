@@ -88,7 +88,7 @@
   font_size: none,
   line_spacing: none,
   columns: 1,
-  gutter: 1em,
+  gutter: 0em,
   doc,
 ) = {
   let meta = (
@@ -132,7 +132,7 @@
       let gutter = for_variant(gutter)
       std.columns(
         column_count,
-        gutter: if gutter == none { 1em } else { gutter },
+        gutter: if gutter == none { 0em } else { gutter },
         body,
       )
     } else {
